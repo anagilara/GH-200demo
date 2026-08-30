@@ -1,0 +1,13 @@
+{
+  "name": "gh200-greeting",
+  "version": "0.1.0",
+  "description": "Paquete de saludo usado en las demostraciones de GH-200.",
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js",
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "license": "MIT"
+}

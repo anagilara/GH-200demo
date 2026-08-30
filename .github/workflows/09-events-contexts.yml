@@ -1,0 +1,70 @@
+name: "09 - Eventos, variables y contextos"
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Ejecutor hospedado por GitHub
+        required: true
+        default: ubuntu-latest
+        type: choice
+        options:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+      verbose:
+        description: Mostrar informacion adicional
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    - cron: "0 13 * * 1"
+  push:
+    tags:
+      - "demo-*"
+
+permissions:
+  contents: read
+
+env:
+  DEMO_ENVIRONMENT: ${{ vars.APP_ENV || 'classroom' }}
+
+jobs:
+  inspect-contexts:
+    name: Contextos en ${{ inputs.runner || 'ubuntu-latest' }}
+    if: ${{ github.event_name != 'schedule' || vars.ENABLE_SCHEDULE == 'true' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+
+    steps:
+      - name: Mostrar contextos seguros
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA_VALUE: ${{ github.sha }}
+          ACTOR_NAME: ${{ github.actor }}
+          RUNNER_OS_VALUE: ${{ runner.os }}
+          RUNNER_ARCH_VALUE: ${{ runner.arch }}
+        run: |
+          printf 'event=%s\n' "${EVENT_NAME}"
+          printf 'ref=%s\n' "${REF_NAME}"
+          printf 'sha=%s\n' "${SHA_VALUE}"
+          printf 'actor=%s\n' "${ACTOR_NAME}"
+          printf 'runner=%s/%s\n' "${RUNNER_OS_VALUE}" "${RUNNER_ARCH_VALUE}"
+          printf 'environment=%s\n' "${DEMO_ENVIRONMENT}"
+
+      - name: Paso condicionado por sistema operativo
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: echo "Este paso solo se ejecuta en Linux."
+
+      - name: Informacion adicional
+        if: ${{ inputs.verbose }}
+        shell: bash
+        env:
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          printf 'workflow=%s\n' "${WORKFLOW_NAME}"
+          printf 'run=%s intento=%s\n' "${RUN_ID}" "${RUN_ATTEMPT}"

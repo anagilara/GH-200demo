@@ -1,0 +1,13 @@
+name: Saludo en contenedor
+description: Ejecuta un saludo dentro de un contenedor Docker.
+inputs:
+  name:
+    description: Nombre que se incluira en el saludo.
+    required: false
+    default: Mundo
+outputs:
+  greeting:
+    description: Saludo producido por el contenedor.
+runs:
+  using: docker
+  image: Dockerfile

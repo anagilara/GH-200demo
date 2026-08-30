@@ -1,0 +1,53 @@
+name: "11 - Ejecutor autohospedado"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Revisar variable de habilitacion
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.flag.outputs.enabled }}
+
+    steps:
+      - name: Evaluar ENABLE_SELF_HOSTED
+        id: flag
+        env:
+          ENABLED: ${{ vars.ENABLE_SELF_HOSTED == 'true' }}
+        run: echo "enabled=${ENABLED}" >> "${GITHUB_OUTPUT}"
+
+  self-hosted-demo:
+    name: Ejecutar en runner autohospedado
+    needs: preflight
+    if: ${{ needs.preflight.outputs.enabled == 'true' }}
+    runs-on:
+      - self-hosted
+      - linux
+      - x64
+      - gh200
+
+    steps:
+      - name: Mostrar etiquetas y entorno
+        env:
+          RUNNER_NAME_VALUE: ${{ runner.name }}
+          RUNNER_OS_VALUE: ${{ runner.os }}
+          RUNNER_ARCH_VALUE: ${{ runner.arch }}
+        run: |
+          printf 'runner=%s\n' "${RUNNER_NAME_VALUE}"
+          printf 'os=%s arch=%s\n' "${RUNNER_OS_VALUE}" "${RUNNER_ARCH_VALUE}"
+
+  hosted-fallback:
+    name: Explicar configuracion pendiente
+    needs: preflight
+    if: ${{ needs.preflight.outputs.enabled != 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Mostrar siguiente paso
+        run: |
+          echo "La demostracion esta deshabilitada."
+          echo "Registra un runner con la etiqueta gh200 y configura ENABLE_SELF_HOSTED=true."

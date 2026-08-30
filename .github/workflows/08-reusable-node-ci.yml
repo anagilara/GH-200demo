@@ -1,0 +1,57 @@
+name: "08A - CI reutilizable"
+
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        description: Version de Node.js
+        required: false
+        default: "22"
+        type: string
+      upload_artifact:
+        description: Publicar el directorio dist
+        required: false
+        default: true
+        type: boolean
+    outputs:
+      artifact_name:
+        description: Nombre del artefacto creado
+        value: ${{ jobs.ci.outputs.artifact_name }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI compartida
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_name: ${{ steps.metadata.outputs.artifact_name }}
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+
+      - name: Validar y compilar
+        env:
+          APP_ENV: reusable-workflow
+        run: |
+          npm ci
+          npm run check
+
+      - name: Definir nombre del artefacto
+        id: metadata
+        run: echo "artifact_name=reusable-app-${GITHUB_RUN_ID}" >> "${GITHUB_OUTPUT}"
+
+      - name: Cargar artefacto
+        if: ${{ inputs.upload_artifact }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.metadata.outputs.artifact_name }}
+          path: dist

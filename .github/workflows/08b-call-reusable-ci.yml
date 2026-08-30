@@ -1,0 +1,26 @@
+name: "08B - Invocar workflow reutilizable"
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  reusable_ci:
+    uses: ./.github/workflows/08-reusable-node-ci.yml
+    with:
+      node_version: "22"
+      upload_artifact: true
+    secrets: inherit
+
+  report:
+    name: Consumir salida reutilizable
+    needs: reusable_ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Mostrar artefacto generado
+        env:
+          ARTIFACT_NAME: ${{ needs.reusable_ci.outputs.artifact_name }}
+        run: echo "Artefacto del workflow reutilizable=${ARTIFACT_NAME}"

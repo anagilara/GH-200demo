@@ -1,0 +1,105 @@
+name: "12 - Administrar workflows y cache"
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operacion administrativa
+        required: true
+        type: choice
+        options:
+          - list-caches
+          - delete-demo-caches
+          - enable-workflow
+          - disable-workflow
+      workflow_file:
+        description: Archivo de workflow que se habilitara o deshabilitara
+        required: false
+        default: 09-events-contexts.yml
+        type: string
+      cache_prefix:
+        description: Prefijo de caches que se eliminaran
+        required: false
+        default: gh200-demo-
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  administration:
+    name: Ejecutar operacion solicitada
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Comprobar PAT de demostracion
+        env:
+          DEMO_PAT: ${{ secrets.DEMO_PAT }}
+        run: |
+          if [ -z "${DEMO_PAT}" ]; then
+            echo "::error::Configura DEMO_PAT con permiso Actions de lectura y escritura."
+            exit 1
+          fi
+
+      - name: Administrar mediante la API
+        uses: actions/github-script@v7
+        env:
+          OPERATION: ${{ inputs.operation }}
+          TARGET_WORKFLOW: ${{ inputs.workflow_file }}
+          CACHE_PREFIX: ${{ inputs.cache_prefix }}
+        with:
+          github-token: ${{ secrets.DEMO_PAT }}
+          script: |
+            const { owner, repo } = context.repo;
+            const operation = process.env.OPERATION;
+            const targetWorkflow = process.env.TARGET_WORKFLOW;
+            const cachePrefix = process.env.CACHE_PREFIX;
+
+            if (operation === "list-caches") {
+              const response = await github.request(
+                "GET /repos/{owner}/{repo}/actions/caches",
+                { owner, repo, per_page: 100 }
+              );
+              const lines = response.data.actions_caches.map(
+                cache => `- ${cache.key} (${cache.size_in_bytes} bytes)`
+              );
+              await core.summary
+                .addHeading("Caches del repositorio")
+                .addRaw(lines.join("\n") || "No hay caches.")
+                .write();
+              return;
+            }
+
+            if (operation === "delete-demo-caches") {
+              const response = await github.request(
+                "GET /repos/{owner}/{repo}/actions/caches",
+                { owner, repo, per_page: 100 }
+              );
+              const matches = response.data.actions_caches.filter(
+                cache => cache.key.startsWith(cachePrefix)
+              );
+              for (const cache of matches) {
+                await github.request(
+                  "DELETE /repos/{owner}/{repo}/actions/caches/{cache_id}",
+                  { owner, repo, cache_id: cache.id }
+                );
+              }
+              core.notice(`Caches eliminados: ${matches.length}`);
+              return;
+            }
+
+            if (targetWorkflow === "12-admin-workflows-cache.yml") {
+              core.setFailed("La demostracion no permite deshabilitarse a si misma.");
+              return;
+            }
+
+            const endpoint = operation === "enable-workflow"
+              ? "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable"
+              : "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable";
+
+            await github.request(endpoint, {
+              owner,
+              repo,
+              workflow_id: targetWorkflow
+            });
+            core.notice(`${operation}: ${targetWorkflow}`);

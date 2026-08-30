@@ -1,0 +1,66 @@
+name: "10 - Repository dispatch y PAT"
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Mensaje para client_payload
+        required: false
+        default: Hola desde workflow_dispatch
+        type: string
+  repository_dispatch:
+    types:
+      - gh200-demo
+
+permissions:
+  contents: read
+
+jobs:
+  send-dispatch:
+    name: Enviar repository_dispatch
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Comprobar PAT de demostracion
+        env:
+          DEMO_PAT: ${{ secrets.DEMO_PAT }}
+        run: |
+          if [ -z "${DEMO_PAT}" ]; then
+            echo "::error::Configura el secreto DEMO_PAT antes de ejecutar esta demostracion."
+            exit 1
+          fi
+
+      - name: Crear evento repository_dispatch
+        uses: actions/github-script@v7
+        env:
+          DISPATCH_MESSAGE: ${{ inputs.message }}
+        with:
+          github-token: ${{ secrets.DEMO_PAT }}
+          script: |
+            await github.rest.repos.createDispatchEvent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              event_type: "gh200-demo",
+              client_payload: {
+                message: process.env.DISPATCH_MESSAGE,
+                source_run_id: context.runId,
+                requested_by: context.actor
+              }
+            });
+
+  receive-dispatch:
+    name: Procesar repository_dispatch
+    if: ${{ github.event_name == 'repository_dispatch' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Mostrar payload
+        env:
+          MESSAGE: ${{ github.event.client_payload.message }}
+          SOURCE_RUN: ${{ github.event.client_payload.source_run_id }}
+          REQUESTED_BY: ${{ github.event.client_payload.requested_by }}
+        run: |
+          printf 'Mensaje: %s\n' "${MESSAGE}"
+          printf 'Ejecucion origen: %s\n' "${SOURCE_RUN}"
+          printf 'Solicitado por: %s\n' "${REQUESTED_BY}"

@@ -1,0 +1,36 @@
+name: Saludo compuesto
+description: Configura Node.js y ejecuta varios pasos como una sola accion compuesta.
+inputs:
+  name:
+    description: Nombre que se incluira en el saludo.
+    required: false
+    default: Mundo
+  node-version:
+    description: Version de Node.js.
+    required: false
+    default: "22"
+outputs:
+  greeting:
+    description: Saludo producido por la accion.
+    value: ${{ steps.greet.outputs.greeting }}
+runs:
+  using: composite
+  steps:
+    - name: Configurar Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Generar saludo
+      id: greet
+      shell: bash
+      env:
+        DEMO_NAME: ${{ inputs.name }}
+      run: |
+        greeting=$(node --input-type=module -e \
+          "import { createGreeting } from './lib/greeting.js'; console.log(createGreeting(process.env.DEMO_NAME));")
+        echo "greeting=${greeting}" >> "${GITHUB_OUTPUT}"
+
+    - name: Registrar resultado
+      shell: bash
+      run: echo "Accion compuesta completada en ${RUNNER_OS}."

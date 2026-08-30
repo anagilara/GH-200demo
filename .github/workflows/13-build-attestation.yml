@@ -1,0 +1,43 @@
+name: "13 - Atestacion de compilacion"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  attest:
+    name: Compilar y generar procedencia
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validar y compilar
+        env:
+          APP_ENV: attested-build
+        run: |
+          npm ci
+          npm run check
+          tar -czf hello-app.tgz dist
+
+      - name: Generar atestacion de procedencia
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: hello-app.tgz
+
+      - name: Publicar artefacto atestado
+        uses: actions/upload-artifact@v4
+        with:
+          name: attested-hello-app
+          path: hello-app.tgz

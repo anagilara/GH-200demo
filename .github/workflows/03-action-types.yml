@@ -1,0 +1,55 @@
+name: "03 - Tres tipos de acciones"
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Nombre para los tres saludos
+        required: false
+        default: GH-200
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  action-types:
+    name: JavaScript, composite y Docker
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Ejecutar accion JavaScript
+        id: javascript
+        uses: ./.github/actions/javascript-greeting
+        with:
+          name: ${{ inputs.name }}
+
+      - name: Ejecutar accion compuesta
+        id: composite
+        uses: ./.github/actions/composite-greeting
+        with:
+          name: ${{ inputs.name }}
+          node-version: "22"
+
+      - name: Ejecutar accion de contenedor
+        id: docker
+        uses: ./.github/actions/docker-greeting
+        with:
+          name: ${{ inputs.name }}
+
+      - name: Comparar resultados
+        env:
+          JAVASCRIPT_GREETING: ${{ steps.javascript.outputs.greeting }}
+          COMPOSITE_GREETING: ${{ steps.composite.outputs.greeting }}
+          DOCKER_GREETING: ${{ steps.docker.outputs.greeting }}
+        run: |
+          {
+            echo "## Comparacion de tipos de acciones"
+            echo
+            echo "- JavaScript: ${JAVASCRIPT_GREETING}"
+            echo "- Composite: ${COMPOSITE_GREETING}"
+            echo "- Docker: ${DOCKER_GREETING}"
+          } >> "${GITHUB_STEP_SUMMARY}"

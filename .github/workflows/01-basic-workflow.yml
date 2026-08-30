@@ -1,0 +1,60 @@
+name: "01 - Estructura basica"
+run-name: "Demo basica ejecutada por ${{ github.actor }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Nombre para el saludo
+        required: false
+        default: Mundo
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "lib/**"
+      - ".github/workflows/01-basic-workflow.yml"
+
+permissions:
+  contents: read
+
+env:
+  COURSE_CODE: GH-200
+  DEFAULT_GREETING: Hola
+
+jobs:
+  explore:
+    name: Explorar estructura y contextos
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Mostrar informacion de la ejecucion
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY_NAME: ${{ github.repository }}
+          ACTOR_NAME: ${{ github.actor }}
+          TARGET_NAME: ${{ inputs.name || 'Mundo' }}
+        run: |
+          printf 'Curso: %s\n' "${COURSE_CODE}"
+          printf 'Evento: %s\n' "${EVENT_NAME}"
+          printf 'Repositorio: %s\n' "${REPOSITORY_NAME}"
+          printf 'Actor: %s\n' "${ACTOR_NAME}"
+          printf '%s, %s!\n' "${DEFAULT_GREETING}" "${TARGET_NAME}"
+
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Mostrar archivos principales
+        run: find . -maxdepth 2 -type f -not -path "./.git/*" | sort
+
+      - name: Crear variable para pasos posteriores
+        run: echo "BUILD_LABEL=${COURSE_CODE}-${GITHUB_RUN_NUMBER}" >> "${GITHUB_ENV}"
+
+      - name: Consumir variable creada en runtime
+        run: echo "Etiqueta de compilacion=${BUILD_LABEL}"
+
+      - name: Paso exclusivo de ejecucion manual
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo "Este paso se ejecuto mediante workflow_dispatch."

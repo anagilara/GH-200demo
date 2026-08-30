@@ -1,0 +1,17 @@
+name: Incidencia de demostracion GH-200
+description: Crea una incidencia para probar el workflow de GitHub Script.
+title: "[Demo] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Al enviar esta incidencia se ejecutara el workflow 07 - GitHub Script.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripcion
+      description: Explica brevemente el escenario que deseas probar.
+      placeholder: Describe el escenario.
+    validations:
+      required: true

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Aplicacion de demostracion para el curso GH-200.">
+    <title>GH-200 | Hola Mundo con GitHub Actions</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">GH-200 · GitHub Actions</p>
+        <h1 id="page-title">Hola Mundo automatizado</h1>
+        <p class="intro">
+          Esta aplicacion sencilla permite demostrar integracion continua, pruebas,
+          artefactos, despliegue, paquetes y acciones personalizadas.
+        </p>
+      </section>
+
+      <section class="demo-card" aria-labelledby="demo-title">
+        <div>
+          <p class="section-label">Demostracion interactiva</p>
+          <h2 id="demo-title">Genera un saludo</h2>
+        </div>
+
+        <form id="greeting-form">
+          <label for="name">Nombre</label>
+          <div class="input-row">
+            <input id="name" name="name" type="text" value="GitHub Actions" maxlength="60">
+            <button type="submit">Saludar</button>
+          </div>
+        </form>
+
+        <output id="greeting-output" class="greeting" aria-live="polite">
+          Hola, GitHub Actions!
+        </output>
+      </section>
+
+      <section class="metadata-grid" aria-label="Informacion de la compilacion">
+        <article>
+          <h2>Entorno</h2>
+          <p id="build-environment">local</p>
+        </article>
+        <article>
+          <h2>Commit</h2>
+          <p id="build-sha">sin datos</p>
+        </article>
+        <article>
+          <h2>Ejecucion</h2>
+          <p id="build-run">sin datos</p>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

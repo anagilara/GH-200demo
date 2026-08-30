@@ -1,0 +1,68 @@
+name: "07 - GitHub Script"
+
+on:
+  issues:
+    types:
+      - opened
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Numero de una incidencia existente
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  automate-issue:
+    name: Etiquetar y comentar una incidencia
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Automatizar con Octokit
+        uses: actions/github-script@v7
+        env:
+          MANUAL_ISSUE_NUMBER: ${{ inputs.issue_number }}
+        with:
+          script: |
+            const issueNumber = Number(
+              process.env.MANUAL_ISSUE_NUMBER || context.issue.number
+            );
+
+            if (!issueNumber) {
+              core.setFailed("No se pudo determinar el numero de la incidencia.");
+              return;
+            }
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const label = "gh-200-demo";
+
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: label });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: label,
+                color: "0969da",
+                description: "Incidencia usada en las demostraciones de GH-200"
+              });
+            }
+
+            await github.rest.issues.addLabels({
+              owner,
+              repo,
+              issue_number: issueNumber,
+              labels: [label]
+            });
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: issueNumber,
+              body: "Gracias. Esta incidencia fue procesada por GitHub Script durante la demostracion GH-200."
+            });

@@ -1,0 +1,73 @@
+name: "05A - Publicar paquete npm"
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version SemVer que se publicara
+        required: true
+        default: 0.1.0
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Validar y publicar en GitHub Packages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Validar el proyecto
+        run: |
+          npm ci
+          npm test
+
+      - name: Preparar metadatos del paquete
+        id: package
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          version="${RELEASE_TAG:-${MANUAL_VERSION}}"
+          version="${version#v}"
+          package_dir="${RUNNER_TEMP}/gh200-greeting"
+
+          cp -R packages/greeting "${package_dir}"
+          cd "${package_dir}"
+          npm pkg set "name=@${owner}/gh200-greeting"
+          npm pkg set "version=${version}"
+          npm pkg set "repository.url=https://github.com/${GITHUB_REPOSITORY}.git"
+
+          echo "directory=${package_dir}" >> "${GITHUB_OUTPUT}"
+          echo "scope=${owner}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - name: Revisar contenido del paquete
+        working-directory: ${{ steps.package.outputs.directory }}
+        run: npm pack --dry-run
+
+      - name: Publicar paquete
+        working-directory: ${{ steps.package.outputs.directory }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGE_SCOPE: ${{ steps.package.outputs.scope }}
+        run: |
+          printf '@%s:registry=https://npm.pkg.github.com\n' "${PACKAGE_SCOPE}" >> "${HOME}/.npmrc"
+          printf '//npm.pkg.github.com/:_authToken=%s\n' "${NODE_AUTH_TOKEN}" >> "${HOME}/.npmrc"
+          npm publish

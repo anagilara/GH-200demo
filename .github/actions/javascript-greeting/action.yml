@@ -1,0 +1,19 @@
+name: Saludo JavaScript
+description: Genera un saludo y expone valores de salida usando una accion JavaScript.
+inputs:
+  name:
+    description: Nombre que se incluira en el saludo.
+    required: false
+    default: Mundo
+  prefix:
+    description: Prefijo del saludo.
+    required: false
+    default: Hola
+outputs:
+  greeting:
+    description: Saludo generado.
+  normalized-name:
+    description: Nombre normalizado.
+runs:
+  using: node20
+  main: index.js

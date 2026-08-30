@@ -1,0 +1,54 @@
+name: "06 - Acciones personalizadas"
+
+on:
+  pull_request:
+    paths:
+      - ".github/actions/**"
+      - ".github/workflows/06-custom-actions.yml"
+  workflow_dispatch:
+    inputs:
+      prefix:
+        description: Prefijo para la accion JavaScript
+        required: false
+        default: Bienvenida
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test-custom-actions:
+    name: Probar entradas, salidas y reutilizacion
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Probar accion JavaScript
+        id: javascript
+        uses: ./.github/actions/javascript-greeting
+        with:
+          name: acciones personalizadas
+          prefix: ${{ inputs.prefix || 'Hola' }}
+
+      - name: Probar accion compuesta
+        id: composite
+        uses: ./.github/actions/composite-greeting
+        with:
+          name: GH-200
+
+      - name: Validar salidas
+        env:
+          JS_OUTPUT: ${{ steps.javascript.outputs.greeting }}
+          COMPOSITE_OUTPUT: ${{ steps.composite.outputs.greeting }}
+        run: |
+          test -n "${JS_OUTPUT}"
+          test -n "${COMPOSITE_OUTPUT}"
+          printf '%s\n%s\n' "${JS_OUTPUT}" "${COMPOSITE_OUTPUT}"
+
+      - name: Probar accion Docker solo en Linux
+        if: ${{ runner.os == 'Linux' }}
+        uses: ./.github/actions/docker-greeting
+        with:
+          name: ejecutor Linux

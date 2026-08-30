@@ -1,0 +1,132 @@
+name: "04 - CD a GitHub Pages"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lib/**"
+      - "src/**"
+      - "scripts/**"
+      - "package*.json"
+      - ".github/workflows/04-cd-pages.yml"
+  pull_request:
+    types:
+      - labeled
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compilar y crear artefacto
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'demo-deploy')
+    runs-on: ubuntu-latest
+    outputs:
+      secret_configured: ${{ steps.secret_check.outputs.configured }}
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Restaurar cache didactico
+        id: demo_cache
+        uses: actions/cache@v4
+        with:
+          path: .gh200-cache
+          key: gh200-demo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            gh200-demo-${{ runner.os }}-
+
+      - name: Actualizar cache didactico
+        run: |
+          mkdir -p .gh200-cache
+          printf 'run=%s\n' "${GITHUB_RUN_ID}" > .gh200-cache/last-run.txt
+
+      - name: Instalar, probar y compilar
+        env:
+          APP_ENV: ${{ vars.APP_ENV || 'demo-staging' }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Comprobar secreto sin mostrar su valor
+        id: secret_check
+        env:
+          DEMO_SECRET: ${{ secrets.DEMO_SECRET }}
+        run: |
+          if [ -n "${DEMO_SECRET}" ]; then
+            echo "configured=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Cargar artefacto de la aplicacion
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  release-gate:
+    name: Proteccion del entorno
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: demo-staging
+
+    steps:
+      - name: Registrar aprobacion
+        env:
+          SECRET_CONFIGURED: ${{ needs.build.outputs.secret_configured }}
+        run: echo "Entorno aprobado. Secreto configurado=${SECRET_CONFIGURED}."
+
+  deploy:
+    name: Descargar y desplegar
+    if: ${{ github.event_name != 'pull_request' }}
+    needs:
+      - build
+      - release-gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Descargar artefacto de compilacion
+        uses: actions/download-artifact@v4
+        with:
+          name: pages-dist
+          path: dist
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar artefacto de Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Desplegar GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

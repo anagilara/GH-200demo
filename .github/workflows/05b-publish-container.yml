@@ -35,7 +35,7 @@ jobs:
 
       - name: Crear etiquetas y metadatos
         id: metadata
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ steps.image.outputs.name }}
           tags: |

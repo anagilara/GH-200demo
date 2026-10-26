@@ -17,11 +17,7 @@ on:
         required: false
         default: false
         type: boolean
-  schedule:
-    - cron: "0 13 * * 1"
-  push:
-    tags:
-      - "demo-*"
+
 
 permissions:
   contents: read

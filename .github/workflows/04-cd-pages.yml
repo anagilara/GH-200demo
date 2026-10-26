@@ -44,7 +44,7 @@ jobs:
 
       - name: Restaurar cache didactico
         id: demo_cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .gh200-cache
           key: gh200-demo-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
